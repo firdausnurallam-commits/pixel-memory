@@ -1,1137 +1,639 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Particle Portrait - True Color</title>
-    <style>
-        /* Reset & Base Styling */
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Frozen Moment</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-        html, body {
-            width: 100%;
-            height: 100%;
-            background-color: #000000;
-            color: #f5efe6;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            overflow: hidden;
-            user-select: none;
-        }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050507;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: #f4f4f5;
+      -webkit-user-select: none;
+      user-select: none;
+    }
 
-        /* Full Viewport Canvas */
-        #canvas {
-            display: block;
-            width: 100vw;
-            height: 100vh;
-            cursor: crosshair;
-            touch-action: none;
-        }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
 
-        /* Minimalist Dark Overlay for Upload Fallback */
-        #upload-overlay {
-            position: fixed;
-            inset: 0;
-            background: rgba(0, 0, 0, 0.94);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            z-index: 50;
-            opacity: 1;
-            transition: opacity 0.5s ease, visibility 0.5s ease;
-            padding: 20px;
-        }
+    /* Fallback Upload Screen (muncul jika foto.jpg belum ada) */
+    #upload-overlay {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #141418 0%, #050507 100%);
+      z-index: 20;
+      padding: 20px;
+    }
 
-        #upload-overlay.hidden {
-            opacity: 0;
-            visibility: hidden;
-            pointer-events: none;
-        }
+    #upload-overlay.active {
+      display: flex;
+    }
 
-        .upload-card {
-            width: 100%;
-            max-width: 420px;
-            padding: 40px 28px;
-            border: 1px dashed rgba(245, 239, 230, 0.28);
-            border-radius: 22px;
-            background: rgba(16, 16, 18, 0.88);
-            backdrop-filter: blur(14px);
-            text-align: center;
-            transition: border-color 0.3s ease, transform 0.3s ease, background 0.3s ease;
-        }
+    .upload-box {
+      border: 1.5px dashed rgba(255, 255, 255, 0.25);
+      border-radius: 16px;
+      padding: 40px 28px;
+      text-align: center;
+      max-width: 380px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(10px);
+      transition: border-color 0.2s, background 0.2s;
+    }
 
-        .upload-card.dragover {
-            border-color: #ffffff;
-            transform: scale(1.02);
-            background: rgba(28, 28, 32, 0.95);
-        }
+    .upload-box.dragover {
+      border-color: #fff;
+      background: rgba(255, 255, 255, 0.08);
+    }
 
-        .upload-icon {
-            width: 48px;
-            height: 48px;
-            margin: 0 auto 18px;
-            opacity: 0.85;
-            color: #f5efe6;
-        }
+    .upload-box h2 {
+      font-size: 18px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
 
-        .upload-card h1 {
-            font-size: 1.25rem;
-            font-weight: 600;
-            letter-spacing: 0.01em;
-            margin-bottom: 10px;
-            color: #ffffff;
-        }
+    .upload-box p {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.55);
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
 
-        .upload-card p {
-            font-size: 0.875rem;
-            line-height: 1.55;
-            color: rgba(245, 239, 230, 0.65);
-            margin-bottom: 24px;
-        }
+    .btn {
+      display: inline-block;
+      padding: 10px 20px;
+      border-radius: 999px;
+      background: #f4f4f5;
+      color: #09090b;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: opacity 0.2s;
+    }
 
-        .btn-primary {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            padding: 12px 26px;
-            border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.3);
-            background: #ffffff;
-            color: #000000;
-            font-size: 0.875rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: transform 0.2s ease, opacity 0.2s ease;
-        }
+    .btn:hover {
+      opacity: 0.85;
+    }
 
-        .btn-primary:hover {
-            opacity: 0.92;
-            transform: translateY(-1px);
-        }
+    #file-input {
+      display: none;
+    }
 
-        .btn-primary:active {
-            transform: translateY(0);
-        }
+    /* Tombol Settings (Roda Gigi) di Pojok Kanan Bawah */
+    #settings-toggle {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(15, 15, 20, 0.55);
+      color: rgba(255, 255, 255, 0.7);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 15;
+      backdrop-filter: blur(8px);
+      transition: opacity 0.2s, transform 0.3s, background 0.2s;
+      opacity: 0.4;
+    }
 
-        .file-hint {
-            margin-top: 16px;
-            font-size: 0.75rem;
-            color: rgba(245, 239, 230, 0.42);
-        }
+    #settings-toggle:hover,
+    #settings-toggle.open {
+      opacity: 1;
+      background: rgba(30, 30, 38, 0.85);
+    }
 
-        /* Floating Control Toggle Button (Bottom Right) */
-        #controls-toggle {
-            position: fixed;
-            bottom: 20px;
-            right: 20px;
-            width: 44px;
-            height: 44px;
-            border-radius: 50%;
-            border: 1px solid rgba(255, 255, 255, 0.18);
-            background: rgba(15, 15, 18, 0.6);
-            backdrop-filter: blur(10px);
-            color: #ffffff;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            cursor: pointer;
-            z-index: 40;
-            opacity: 0.45;
-            transition: opacity 0.3s ease, transform 0.3s ease, background 0.3s ease;
-        }
+    #settings-toggle.open {
+      transform: rotate(60deg);
+    }
 
-        #controls-toggle:hover,
-        #controls-toggle.active {
-            opacity: 1;
-            background: rgba(28, 28, 32, 0.92);
-            border-color: rgba(255, 255, 255, 0.38);
-        }
+    /* Panel Pengaturan */
+    #settings-panel {
+      position: fixed;
+      right: 18px;
+      bottom: 66px;
+      width: 245px;
+      padding: 16px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(12, 12, 16, 0.85);
+      backdrop-filter: blur(12px);
+      z-index: 15;
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      font-size: 12px;
+    }
 
-        /* Collapsible Dark Glassmorphism Settings Panel */
-        #control-panel {
-            position: fixed;
-            bottom: 74px;
-            right: 20px;
-            width: 295px;
-            max-width: calc(100vw - 40px);
-            max-height: calc(100vh - 100px);
-            overflow-y: auto;
-            padding: 18px;
-            border-radius: 20px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            background: rgba(12, 12, 14, 0.88);
-            backdrop-filter: blur(18px);
-            z-index: 40;
-            opacity: 0;
-            transform: translateY(12px) scale(0.96);
-            pointer-events: none;
-            transition: opacity 0.25s ease, transform 0.25s ease;
-            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
-        }
+    #settings-panel.open {
+      display: flex;
+    }
 
-        #control-panel.open {
-            opacity: 1;
-            transform: translateY(0) scale(1);
-            pointer-events: auto;
-        }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
 
-        .control-group {
-            margin-bottom: 15px;
-        }
+    .control-label {
+      display: flex;
+      justify-content: space-between;
+      color: rgba(255, 255, 255, 0.75);
+    }
 
-        .control-group:last-child {
-            margin-bottom: 0;
-        }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #ffffff;
+      cursor: pointer;
+    }
 
-        .control-label {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 0.78rem;
-            color: rgba(255, 255, 255, 0.82);
-            margin-bottom: 8px;
-            letter-spacing: 0.01em;
-        }
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #f4f4f5;
+      font-size: 12px;
+      outline: none;
+    }
 
-        .control-value {
-            color: #ffffff;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-            font-size: 0.75rem;
-        }
+    select option {
+      background: #141418;
+      color: #f4f4f5;
+    }
 
-        /* Color Mode Segmented Buttons */
-        .mode-buttons {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
-        }
+    .panel-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
 
-        .mode-btn {
-            padding: 8px 4px;
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            background: rgba(255, 255, 255, 0.04);
-            color: rgba(255, 255, 255, 0.72);
-            font-size: 0.68rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            text-align: center;
-        }
+    .panel-btn {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
 
-        .mode-btn:hover {
-            background: rgba(255, 255, 255, 0.1);
-            color: #ffffff;
-        }
+    .panel-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+    }
 
-        .mode-btn.active {
-            background: #ffffff;
-            color: #000000;
-            border-color: #ffffff;
-            font-weight: 600;
-        }
-
-        /* Custom Range Sliders */
-        input[type="range"] {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 100%;
-            height: 4px;
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.2);
-            outline: none;
-            cursor: pointer;
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            appearance: none;
-            width: 14px;
-            height: 14px;
-            border-radius: 50%;
-            background: #ffffff;
-            cursor: pointer;
-            box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
-            transition: transform 0.15s ease;
-        }
-
-        input[type="range"]::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
-        }
-
-        input[type="range"]::-moz-range-thumb {
-            width: 14px;
-            height: 14px;
-            border: none;
-            border-radius: 50%;
-            background: #ffffff;
-            cursor: pointer;
-        }
-
-        /* Toggle Switch */
-        .switch-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            cursor: pointer;
-            font-size: 0.78rem;
-            color: rgba(255, 255, 255, 0.85);
-        }
-
-        .switch {
-            position: relative;
-            width: 38px;
-            height: 22px;
-            flex-shrink: 0;
-        }
-
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider-toggle {
-            position: absolute;
-            inset: 0;
-            background-color: rgba(255, 255, 255, 0.2);
-            border-radius: 999px;
-            transition: 0.25s ease;
-        }
-
-        .slider-toggle::before {
-            content: "";
-            position: absolute;
-            height: 16px;
-            width: 16px;
-            left: 3px;
-            bottom: 3px;
-            background-color: #ffffff;
-            border-radius: 50%;
-            transition: 0.25s ease;
-        }
-
-        .switch input:checked + .slider-toggle {
-            background-color: #ffffff;
-        }
-
-        .switch input:checked + .slider-toggle::before {
-            transform: translateX(16px);
-            background-color: #000000;
-        }
-
-        /* Action Buttons */
-        .action-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-            margin-top: 14px;
-            padding-top: 14px;
-            border-top: 1px solid rgba(255, 255, 255, 0.12);
-        }
-
-        .btn-action {
-            padding: 9px 10px;
-            border-radius: 10px;
-            border: 1px solid rgba(255, 255, 255, 0.22);
-            background: rgba(255, 255, 255, 0.05);
-            color: #ffffff;
-            font-size: 0.74rem;
-            font-weight: 500;
-            cursor: pointer;
-            transition: all 0.2s ease;
-        }
-
-        .btn-action:hover {
-            background: rgba(255, 255, 255, 0.14);
-            border-color: rgba(255, 255, 255, 0.42);
-        }
-
-        /* Hidden File Input */
-        #file-input {
-            display: none;
-        }
-
-        /* Subtle Status Toast */
-        #status-toast {
-            position: fixed;
-            top: 20px;
-            left: 50%;
-            transform: translateX(-50%) translateY(-10px);
-            padding: 8px 16px;
-            border-radius: 999px;
-            background: rgba(20, 20, 24, 0.88);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            backdrop-filter: blur(8px);
-            font-size: 0.75rem;
-            color: #ffffff;
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.3s ease, transform 0.3s ease;
-            z-index: 60;
-        }
-
-        #status-toast.show {
-            opacity: 1;
-            transform: translateX(-50%) translateY(0);
-        }
-    </style>
+    #hint {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%);
+      font-size: 11px;
+      color: rgba(255, 255, 255, 0.35);
+      pointer-events: none;
+      letter-spacing: 0.3px;
+      transition: opacity 0.8s;
+      z-index: 10;
+    }
+  </style>
 </head>
 <body>
 
-    <!-- Main Full-Viewport Canvas -->
-    <canvas id="canvas"></canvas>
+  <canvas id="canvas"></canvas>
 
-    <!-- Status Notification Toast -->
-    <div id="status-toast"></div>
+  <div id="hint">Klik ganda atau tekan R untuk putar ulang</div>
 
-    <!-- Hidden File Input -->
-    <input type="file" id="file-input" accept="image/*">
+  <div id="upload-overlay">
+    <div class="upload-box" id="drop-zone">
+      <h2>Pilih Foto</h2>
+      <p>File <strong>foto.jpg</strong> belum ditemukan. Upload foto secara manual atau tarik ke sini untuk mencoba.</p>
+      <label for="file-input" class="btn">Pilih File Foto</label>
+      <input type="file" id="file-input" accept="image/*" />
+    </div>
+  </div>
 
-    <!-- Minimalist Upload Overlay (Shown if foto.jpg is not found) -->
-    <div id="upload-overlay" class="hidden">
-        <div class="upload-card" id="drop-zone">
-            <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
-                <circle cx="8.5" cy="8.5" r="1.5"></circle>
-                <polyline points="21 15 16 10 5 21"></polyline>
-            </svg>
-            <h1>Upload foto untuk memulai</h1>
-            <p>Pilih atau tarik foto ke sini. Atau letakkan file <strong>foto.jpg</strong> di folder yang sama dengan <strong>index.html</strong> untuk GitHub Pages.</p>
-            <button type="button" class="btn-primary" id="btn-pick-overlay">Pilih Foto</button>
-            <div class="file-hint">Mendukung JPG, PNG, dan WEBP • Warna Asli Detail Tinggi</div>
-        </div>
+  <button id="settings-toggle" title="Pengaturan" aria-label="Pengaturan">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"></circle>
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+    </svg>
+  </button>
+
+  <div id="settings-panel">
+    <div class="control-group">
+      <div class="control-label"><span>Mode Warna</span></div>
+      <select id="color-mode">
+        <option value="color" selected>Warna Asli (True Color)</option>
+        <option value="mono">Putih Hangat (Monokrom)</option>
+      </select>
     </div>
 
-    <!-- Subtle Floating Gear Icon (Bottom Right) -->
-    <button type="button" id="controls-toggle" aria-label="Pengaturan" title="Pengaturan">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-        </svg>
-    </button>
-
-    <!-- Hidden-by-Default Floating Settings Drawer -->
-    <div id="control-panel">
-        <div class="control-group">
-            <div class="control-label">
-                <span>Mode Warna</span>
-            </div>
-            <div class="mode-buttons">
-                <button type="button" class="mode-btn active" data-mode="color">Warna Asli</button>
-                <button type="button" class="mode-btn" data-mode="warm">Hangat</button>
-                <button type="button" class="mode-btn" data-mode="white">Putih Klasik</button>
-            </div>
-        </div>
-
-        <div class="control-group">
-            <div class="control-label">
-                <span>Detail Partikel</span>
-                <span class="control-value" id="density-val">26.000</span>
-            </div>
-            <input type="range" id="density-slider" min="10000" max="36000" step="2000" value="26000">
-        </div>
-
-        <div class="control-group">
-            <div class="control-label">
-                <span>Ukuran Titik</span>
-                <span class="control-value" id="size-val">1.4px</span>
-            </div>
-            <input type="range" id="size-slider" min="0.8" max="2.6" step="0.1" value="1.4">
-        </div>
-
-        <div class="control-group">
-            <div class="control-label">
-                <span>Ketajaman Latar (Halus)</span>
-                <span class="control-value" id="ghost-val">12%</span>
-            </div>
-            <input type="range" id="ghost-slider" min="0" max="35" step="1" value="12">
-        </div>
-
-        <div class="control-group">
-            <label class="switch-row">
-                <span>Boost Warna Natural (+10%)</span>
-                <span class="switch">
-                    <input type="checkbox" id="vibrancy-toggle" checked>
-                    <span class="slider-toggle"></span>
-                </span>
-            </label>
-        </div>
-
-        <div class="control-group">
-            <label class="switch-row">
-                <span>Efek Zoom Halus</span>
-                <span class="switch">
-                    <input type="checkbox" id="zoom-toggle" checked>
-                    <span class="slider-toggle"></span>
-                </span>
-            </label>
-        </div>
-
-        <div class="action-row">
-            <button type="button" class="btn-action" id="btn-replay">Putar Ulang</button>
-            <button type="button" class="btn-action" id="btn-change-photo">Ganti Foto</button>
-        </div>
+    <div class="control-group">
+      <div class="control-label">
+        <span>Ketajaman Latar</span>
+        <span id="bg-opacity-val">15%</span>
+      </div>
+      <input type="range" id="bg-opacity" min="0" max="60" value="15" />
     </div>
 
-    <script>
-        (function () {
-            'use strict';
-
-            // =========================================================================
-            // 1. KONFIGURASI & STATE APLIKASI
-            // =========================================================================
-            const canvas = document.getElementById('canvas');
-            const ctx = canvas.getContext('2d', { alpha: false });
-
-            const uploadOverlay = document.getElementById('upload-overlay');
-            const dropZone = document.getElementById('drop-zone');
-            const fileInput = document.getElementById('file-input');
-            const statusToast = document.getElementById('status-toast');
-
-            const controlsToggle = document.getElementById('controls-toggle');
-            const controlPanel = document.getElementById('control-panel');
-            const modeButtons = document.querySelectorAll('.mode-btn');
-            const densitySlider = document.getElementById('density-slider');
-            const densityVal = document.getElementById('density-val');
-            const sizeSlider = document.getElementById('size-slider');
-            const sizeVal = document.getElementById('size-val');
-            const ghostSlider = document.getElementById('ghost-slider');
-            const ghostVal = document.getElementById('ghost-val');
-            const vibrancyToggle = document.getElementById('vibrancy-toggle');
-            const zoomToggle = document.getElementById('zoom-toggle');
-            const btnReplay = document.getElementById('btn-replay');
-            const btnChangePhoto = document.getElementById('btn-change-photo');
-            const btnPickOverlay = document.getElementById('btn-pick-overlay');
-
-            const isMobile = window.innerWidth < 768;
-
-            const config = {
-                colorMode: 'color',                // Default: 'color' (Warna Asli)
-                density: isMobile ? 16000 : 26000, // Tinggi & detail tajam (dioptimalkan utk 60fps mobile)
-                dotSize: isMobile ? 1.5 : 1.4,
-                ghostOpacity: 0.12,                // Blend foto asli tipis di bawah partikel agar detail super jelas
-                vibrancyBoost: true,               // Boost saturasi natural +10%
-                autoZoom: true,
-                // Titik fokus zoom wajah (relatif terhadap dimensi gambar)
-                focalX: 0.50,
-                focalY: 0.52,
-                maxZoom: 1.24,
-                // Timeline Animasi (dalam milidetik)
-                phase1DriftMs: 2000,               // 0 - 2s: Partikel melayang acak dalam warna asli
-                phase2ConvergeMs: 7000,            // 2 - 9s: Menyatu perlahan (cubic ease-out) membentuk potret tajam
-                phase3ZoomMs: 7000                 // 9 - 16s: Slow cinematic zoom-in menuju wajah
-            };
-
-            // Sinkronisasi tampilan kontrol awal
-            densitySlider.value = config.density;
-            densityVal.textContent = config.density.toLocaleString('id-ID');
-            sizeSlider.value = config.dotSize;
-            sizeVal.textContent = config.dotSize.toFixed(1) + 'px';
-            ghostSlider.value = Math.round(config.ghostOpacity * 100);
-            ghostVal.textContent = Math.round(config.ghostOpacity * 100) + '%';
-
-            let width = window.innerWidth;
-            let height = window.innerHeight;
-            let dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-            let currentImage = null;
-            let particles = [];
-            let imageRect = { x: 0, y: 0, w: 0, h: 0 };
-
-            let animationStartTime = performance.now();
-            let rafId = null;
-
-            // Interaksi Mouse / Sentuhan (Repulsi lembut)
-            const pointer = {
-                x: -9999,
-                y: -9999,
-                active: false,
-                radius: 75
-            };
-
-            // =========================================================================
-            // 2. UTILITAS UI, WARNA & CANVAS
-            // =========================================================================
-            let toastTimer = null;
-            function showToast(msg) {
-                statusToast.textContent = msg;
-                statusToast.classList.add('show');
-                clearTimeout(toastTimer);
-                toastTimer = setTimeout(() => {
-                    statusToast.classList.remove('show');
-                }, 2200);
-            }
-
-            // Boost saturasi natural secara ringan (+10%) tanpa mengubah karakter warna asli
-            function applyNaturalVibrancy(r, g, b, boostAmount = 1.12) {
-                const gray = 0.299 * r + 0.587 * g + 0.114 * b;
-                const nr = Math.max(0, Math.min(255, Math.round(gray + (r - gray) * boostAmount)));
-                const ng = Math.max(0, Math.min(255, Math.round(gray + (g - gray) * boostAmount)));
-                const nb = Math.max(0, Math.min(255, Math.round(gray + (b - gray) * boostAmount)));
-                return [nr, ng, nb];
-            }
-
-            function resizeCanvas() {
-                width = window.innerWidth;
-                height = window.innerHeight;
-                dpr = Math.min(window.devicePixelRatio || 1, 2);
-
-                canvas.width = Math.floor(width * dpr);
-                canvas.height = Math.floor(height * dpr);
-                canvas.style.width = width + 'px';
-                canvas.style.height = height + 'px';
-
-                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-                if (currentImage) {
-                    buildParticles(currentImage, true);
-                }
-            }
-
-            // Easing helpers
-            function easeOutCubic(t) {
-                return 1 - Math.pow(1 - t, 3);
-            }
-
-            function easeInOutSine(t) {
-                return -(Math.cos(Math.PI * t) - 1) / 2;
-            }
-
-            // =========================================================================
-            // 3. ALGORITMA SAMPLING TRUE COLOR & EDGE-AWARE HIGH DETAIL
-            // =========================================================================
-            function buildParticles(img, preservePosition = false) {
-                try {
-                    const imgW = img.naturalWidth || img.width;
-                    const imgH = img.naturalHeight || img.height;
-                    if (!imgW || !imgH) return;
-
-                    // Hitung dimensi render di tengah layar (contain)
-                    const padRatio = width < 640 ? 0.96 : 0.93;
-                    const scale = Math.min((width * padRatio) / imgW, (height * padRatio) / imgH);
-                    const drawW = imgW * scale;
-                    const drawH = imgH * scale;
-                    const offsetX = (width - drawW) / 2;
-                    const offsetY = (height - drawH) / 2;
-
-                    imageRect = { x: offsetX, y: offsetY, w: drawW, h: drawH };
-
-                    // Analisis piksel pada resolusi tinggi di offscreen canvas
-                    const maxSampleDim = 640;
-                    const sampleScale = Math.min(maxSampleDim / imgW, maxSampleDim / imgH, 1);
-                    const sW = Math.max(1, Math.round(imgW * sampleScale));
-                    const sH = Math.max(1, Math.round(imgH * sampleScale));
-
-                    const off = document.createElement('canvas');
-                    off.width = sW;
-                    off.height = sH;
-                    const offCtx = off.getContext('2d', { willReadFrequently: true });
-                    offCtx.drawImage(img, 0, 0, sW, sH);
-
-                    const imgData = offCtx.getImageData(0, 0, sW, sH);
-                    const data = imgData.data;
-
-                    // Hitung luminance untuk panduan kepadatan (edge-aware) — warna RGB asli tetap utuh
-                    const lumArr = new Float32Array(sW * sH);
-                    for (let i = 0, p = 0; i < data.length; i += 4, p++) {
-                        lumArr[p] = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
-                    }
-
-                    // Deteksi tepi (Sobel) untuk mempertegas mata, kacamata, senyum, logo & tekstur
-                    const edgeArr = new Float32Array(sW * sH);
-                    for (let y = 1; y < sH - 1; y++) {
-                        for (let x = 1; x < sW - 1; x++) {
-                            const idx = y * sW + x;
-                            const gx =
-                                -lumArr[idx - sW - 1] + lumArr[idx - sW + 1] +
-                                -2 * lumArr[idx - 1]  + 2 * lumArr[idx + 1] +
-                                -lumArr[idx + sW - 1] + lumArr[idx + sW + 1];
-                            const gy =
-                                -lumArr[idx - sW - 1] - 2 * lumArr[idx - sW] - lumArr[idx - sW + 1] +
-                                 lumArr[idx + sW - 1] + 2 * lumArr[idx + sW] + lumArr[idx + sW + 1];
-                            edgeArr[idx] = Math.min(1, Math.sqrt(gx * gx + gy * gy) * 1.4);
-                        }
-                    }
-
-                    const targetCount = config.density;
-                    const newParticles = [];
-
-                    // Langkah 3A: Grid terstruktur halus (Jittered Stratified Grid)
-                    // Menjamin seluruh foto (termasuk background kayu, baju gelap, kulit) terisi merata & jelas
-                    const aspect = sW / sH;
-                    const baseGridCount = Math.floor(targetCount * 0.72);
-                    const rows = Math.max(1, Math.round(Math.sqrt(baseGridCount / aspect)));
-                    const cols = Math.max(1, Math.round(rows * aspect));
-                    const stepX = sW / cols;
-                    const stepY = sH / rows;
-
-                    for (let r = 0; r < rows; r++) {
-                        for (let c = 0; c < cols; c++) {
-                            const sx = Math.min(sW - 1, (c + 0.15 + Math.random() * 0.7) * stepX);
-                            const sy = Math.min(sH - 1, (r + 0.15 + Math.random() * 0.7) * stepY);
-                            const ix = sx | 0;
-                            const iy = sy | 0;
-                            const idx = iy * sW + ix;
-                            const pIdx = idx * 4;
-
-                            const rr = data[pIdx];
-                            const gg = data[pIdx + 1];
-                            const bb = data[pIdx + 2];
-                            const aa = data[pIdx + 3];
-                            if (aa < 20) continue;
-
-                            const [vr, vg, vb] = applyNaturalVibrancy(rr, gg, bb, 1.12);
-                            const lum = lumArr[idx];
-                            const edg = edgeArr[idx];
-
-                            const tx = offsetX + (sx / sW) * drawW;
-                            const ty = offsetY + (sy / sH) * drawH;
-
-                            newParticles.push(createParticle(tx, ty, rr, gg, bb, vr, vg, vb, lum, edg, preservePosition, 1.0));
-                        }
-                    }
-
-                    // Langkah 3B: Edge-Detail Bonus Particles (~28% sisa partikel)
-                    // Ditempatkan khusus di area wajah, mata, kacamata, senyum, logo, bola disko, dll.
-                    let bonusAttempts = 0;
-                    const maxBonusAttempts = targetCount * 8;
-                    while (newParticles.length < targetCount && bonusAttempts < maxBonusAttempts) {
-                        bonusAttempts++;
-                        const sx = Math.random() * (sW - 1);
-                        const sy = Math.random() * (sH - 1);
-                        const ix = sx | 0;
-                        const iy = sy | 0;
-                        const idx = iy * sW + ix;
-
-                        const edg = edgeArr[idx];
-                        const lum = lumArr[idx];
-                        const detailWeight = edg * 0.9 + Math.pow(lum, 1.2) * 0.2;
-
-                        if (Math.random() < detailWeight) {
-                            const pIdx = idx * 4;
-                            const rr = data[pIdx];
-                            const gg = data[pIdx + 1];
-                            const bb = data[pIdx + 2];
-                            if (data[pIdx + 3] < 20) continue;
-
-                            const [vr, vg, vb] = applyNaturalVibrancy(rr, gg, bb, 1.12);
-                            const tx = offsetX + (sx / sW) * drawW;
-                            const ty = offsetY + (sy / sH) * drawH;
-
-                            newParticles.push(createParticle(tx, ty, rr, gg, bb, vr, vg, vb, lum, edg, preservePosition, 0.85));
-                        }
-                    }
-
-                    particles = newParticles;
-
-                    if (!preservePosition) {
-                        animationStartTime = performance.now();
-                    }
-
-                    if (!rafId) {
-                        rafId = requestAnimationFrame(animate);
-                    }
-                } catch (err) {
-                    console.error('Gagal memproses gambar:', err);
-                    showToast('Gagal memproses foto. Coba gambar lain.');
-                }
-            }
-
-            function createParticle(tx, ty, r, g, b, vr, vg, vb, lum, edg, preservePosition, sizeFactor) {
-                const angle = Math.random() * Math.PI * 2;
-                const radiusSpread = Math.max(width, height) * (0.28 + Math.random() * 0.72);
-                const sx = preservePosition ? tx : width / 2 + Math.cos(angle) * radiusSpread;
-                const sy = preservePosition ? ty : height / 2 + Math.sin(angle) * radiusSpread;
-
-                return {
-                    // Posisi awal (scatter di luar angkasa)
-                    sx: sx,
-                    sy: sy,
-                    // Posisi target (piksel asli)
-                    tx: tx,
-                    ty: ty,
-                    // Offset interaksi repulsi mouse/touch
-                    ox: 0,
-                    oy: 0,
-                    // Warna RGB asli & versi natural vibrancy (+10%)
-                    r: r, g: g, b: b,
-                    vr: vr, vg: vg, vb: vb,
-                    lum: lum,
-                    edg: edg,
-                    // Precomputed strings untuk performa super cepat di loop render
-                    rgbStr: `${r},${g},${b}`,
-                    vrgbStr: `${vr},${vg},${vb}`,
-                    // Variasi parameter animasi organik
-                    sizeScale: sizeFactor * (0.85 + lum * 0.35 + edg * 0.15),
-                    driftAngle: Math.random() * Math.PI * 2,
-                    driftSpeed: 0.4 + Math.random() * 0.9,
-                    driftRadius: 12 + Math.random() * 26,
-                    delayMs: Math.random() * 1400,
-                    swirlStrength: (Math.random() > 0.5 ? 1 : -1) * (40 + Math.random() * 110),
-                    twinklePhase: Math.random() * Math.PI * 2,
-                    twinkleSpeed: 0.0014 + Math.random() * 0.0022
-                };
-            }
-
-            // =========================================================================
-            // 4. REPLAY ANIMASI
-            // =========================================================================
-            function replayAnimation() {
-                if (!particles.length) return;
-                for (let i = 0; i < particles.length; i++) {
-                    const p = particles[i];
-                    const angle = Math.random() * Math.PI * 2;
-                    const radiusSpread = Math.max(width, height) * (0.28 + Math.random() * 0.72);
-                    p.sx = width / 2 + Math.cos(angle) * radiusSpread;
-                    p.sy = height / 2 + Math.sin(angle) * radiusSpread;
-                    p.ox = 0;
-                    p.oy = 0;
-                    p.delayMs = Math.random() * 1400;
-                }
-                animationStartTime = performance.now();
-                showToast('Memutar ulang animasi...');
-            }
-
-            // =========================================================================
-            // 5. LOOP RENDERING (3-FASE SINEMATIK)
-            // =========================================================================
-            function animate(now) {
-                rafId = requestAnimationFrame(animate);
-
-                const elapsed = now - animationStartTime;
-
-                // Bersihkan canvas dengan hitam pekat (#000000)
-                ctx.fillStyle = '#000000';
-                ctx.fillRect(0, 0, width, height);
-
-                if (!particles.length) return;
-
-                const t1 = config.phase1DriftMs;                     // 2000ms
-                const t2End = t1 + config.phase2ConvergeMs;          // 9000ms
-                const t3End = t2End + config.phase3ZoomMs;           // 16000ms
-
-                // Hitung zoom halus pada Fase 3 (9 - 16s)
-                let zoom = 1;
-                if (config.autoZoom && elapsed > t2End) {
-                    const zProgress = Math.min(1, (elapsed - t2End) / config.phase3ZoomMs);
-                    zoom = 1 + (config.maxZoom - 1) * easeInOutSine(zProgress);
-                }
-
-                const focusX = imageRect.x + imageRect.w * config.focalX;
-                const focusY = imageRect.y + imageRect.h * config.focalY;
-
-                // Koordinat pointer dalam ruang gambar terkompensasi zoom
-                const worldPointerX = (pointer.x - width / 2) / zoom + focusX;
-                const worldPointerY = (pointer.y - height / 2) / zoom + focusY;
-                const pRadiusSq = pointer.radius * pointer.radius;
-
-                ctx.save();
-                ctx.translate(width / 2, height / 2);
-                ctx.scale(zoom, zoom);
-                ctx.translate(-focusX, -focusY);
-
-                // Lapisan latar asli sangat halus (muncul bertahap saat partikel menyatu)
-                if (currentImage && config.ghostOpacity > 0 && elapsed > t1) {
-                    const ghostFade = Math.min(1, (elapsed - t1) / (config.phase2ConvergeMs * 0.9));
-                    const currentGhostAlpha = config.ghostOpacity * easeOutCubic(ghostFade);
-                    if (currentGhostAlpha > 0.005) {
-                        ctx.save();
-                        ctx.globalAlpha = currentGhostAlpha;
-                        if (config.colorMode === 'white') {
-                            ctx.filter = 'grayscale(100%) brightness(0.95)';
-                        } else if (config.colorMode === 'warm') {
-                            ctx.filter = 'sepia(35%) brightness(0.95)';
-                        } else if (config.vibrancyBoost) {
-                            ctx.filter = 'saturate(1.12)';
-                        }
-                        ctx.drawImage(currentImage, imageRect.x, imageRect.y, imageRect.w, imageRect.h);
-                        ctx.restore();
-                    }
-                }
-
-                const baseSize = config.dotSize;
-                const mode = config.colorMode;
-                const useBoost = config.vibrancyBoost;
-
-                for (let i = 0; i < particles.length; i++) {
-                    const p = particles[i];
-
-                    let px, py;
-
-                    if (elapsed < t1) {
-                        // FASE 1 (0 - 2s): Melayang lembut seperti debu bercahaya dalam warna asli
-                        const driftT = now * 0.0008 * p.driftSpeed + p.driftAngle;
-                        px = p.sx + Math.cos(driftT) * p.driftRadius;
-                        py = p.sy + Math.sin(driftT * 0.85) * p.driftRadius;
-                    } else {
-                        // FASE 2 & 3: Konvergensi halus (cubic ease-out) dengan swirl organik
-                        const startMove = t1 + p.delayMs;
-                        const duration = Math.max(1500, config.phase2ConvergeMs - p.delayMs);
-                        const rawP = Math.max(0, Math.min(1, (elapsed - startMove) / duration));
-                        const eased = easeOutCubic(rawP);
-
-                        const swirl = Math.sin(eased * Math.PI) * p.swirlStrength;
-                        const driftDecay = 1 - eased;
-                        const driftT = now * 0.0008 * p.driftSpeed + p.driftAngle;
-
-                        px = p.sx + (p.tx - p.sx) * eased + Math.cos(driftT) * p.driftRadius * driftDecay - swirl * 0.45;
-                        py = p.sy + (p.ty - p.sy) * eased + Math.sin(driftT * 0.85) * p.driftRadius * driftDecay + swirl * 0.45;
-
-                        // Efek bernapas/shimmer mikro saat sudah menyatu (tanpa mengaburkan detail)
-                        if (rawP >= 0.99) {
-                            const micro = Math.sin(now * p.twinkleSpeed + p.twinklePhase) * 0.35;
-                            px += micro;
-                            py += micro;
-                        }
-                    }
-
-                    // Interaksi repulsi lembut mouse / touch
-                    if (pointer.active) {
-                        const dx = (px + p.ox) - worldPointerX;
-                        const dy = (py + p.oy) - worldPointerY;
-                        const dSq = dx * dx + dy * dy;
-                        if (dSq < pRadiusSq && dSq > 0.01) {
-                            const dist = Math.sqrt(dSq);
-                            const push = (1 - dist / pointer.radius) * 14;
-                            p.ox += (dx / dist) * push * 0.28;
-                            p.oy += (dy / dist) * push * 0.28;
-                        }
-                    }
-
-                    // Kembalikan offset interaksi ke 0 secara halus
-                    p.ox *= 0.86;
-                    p.oy *= 0.86;
-
-                    const drawX = px + p.ox;
-                    const drawY = py + p.oy;
-
-                    // Alpha & twinkling halus
-                    const twinkle = 0.92 + 0.08 * Math.sin(now * p.twinkleSpeed + p.twinklePhase);
-                    const alpha = Math.min(1, twinkle);
-                    const size = baseSize * p.sizeScale;
-                    const half = size * 0.5;
-
-                    if (mode === 'color') {
-                        ctx.fillStyle = `rgba(${useBoost ? p.vrgbStr : p.rgbStr},${alpha.toFixed(2)})`;
-                    } else if (mode === 'warm') {
-                        const lumA = Math.min(1, (0.28 + p.lum * 0.78 + p.edg * 0.25) * twinkle);
-                        ctx.fillStyle = `rgba(245,236,222,${lumA.toFixed(2)})`;
-                    } else {
-                        const lumA = Math.min(1, (0.28 + p.lum * 0.78 + p.edg * 0.25) * twinkle);
-                        ctx.fillStyle = `rgba(255,255,255,${lumA.toFixed(2)})`;
-                    }
-
-                    ctx.fillRect(drawX - half, drawY - half, size, size);
-                }
-
-                ctx.restore();
-            }
-
-            // =========================================================================
-            // 6. PEMUATAN GAMBAR (AUTO LOAD 'foto.jpg' & FALLBACK UPLOAD)
-            // =========================================================================
-            function loadImageFromSrc(src, isFallbackUpload = false) {
-                const img = new Image();
-                if (!src.startsWith('data:') && !src.startsWith('blob:')) {
-                    img.crossOrigin = 'anonymous';
-                }
-
-                img.onload = function () {
-                    currentImage = img;
-                    uploadOverlay.classList.add('hidden');
-                    buildParticles(img, false);
-                    if (isFallbackUpload) {
-                        showToast('Foto berhasil dimuat!');
-                    }
-                };
-
-                img.onerror = function () {
-                    if (!isFallbackUpload) {
-                        uploadOverlay.classList.remove('hidden');
-                    } else {
-                        showToast('File gambar tidak valid.');
-                    }
-                };
-
-                img.src = src;
-            }
-
-            function handleFile(file) {
-                if (!file || !file.type.startsWith('image/')) {
-                    showToast('Pilih file gambar (JPG, PNG, WEBP).');
-                    return;
-                }
-                const reader = new FileReader();
-                reader.onload = function (e) {
-                    loadImageFromSrc(e.target.result, true);
-                };
-                reader.readAsDataURL(file);
-            }
-
-            // =========================================================================
-            // 7. EVENT LISTENERS
-            // =========================================================================
-            window.addEventListener('resize', resizeCanvas);
-
-            // Toggle panel pengaturan
-            controlsToggle.addEventListener('click', (e) => {
-                e.stopPropagation();
-                controlPanel.classList.toggle('open');
-                controlsToggle.classList.toggle('active');
-            });
-
-            document.addEventListener('click', (e) => {
-                if (!controlPanel.contains(e.target) && !controlsToggle.contains(e.target)) {
-                    controlPanel.classList.remove('open');
-                    controlsToggle.classList.remove('active');
-                }
-            });
-
-            // Tekan 'R' untuk memutar ulang animasi
-            window.addEventListener('keydown', (e) => {
-                if (e.key === 'r' || e.key === 'R') {
-                    replayAnimation();
-                }
-            });
-
-            // Mode warna
-            modeButtons.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    modeButtons.forEach((b) => b.classList.remove('active'));
-                    btn.classList.add('active');
-                    config.colorMode = btn.dataset.mode;
-                });
-            });
-
-            // Detail / Kepadatan Partikel
-            densitySlider.addEventListener('input', (e) => {
-                densityVal.textContent = parseInt(e.target.value, 10).toLocaleString('id-ID');
-            });
-            densitySlider.addEventListener('change', (e) => {
-                config.density = parseInt(e.target.value, 10);
-                if (currentImage) {
-                    buildParticles(currentImage, true);
-                }
-            });
-
-            // Ukuran Titik
-            sizeSlider.addEventListener('input', (e) => {
-                const val = parseFloat(e.target.value);
-                config.dotSize = val;
-                sizeVal.textContent = val.toFixed(1) + 'px';
-            });
-
-            // Ketajaman Latar (Halus)
-            ghostSlider.addEventListener('input', (e) => {
-                const pct = parseInt(e.target.value, 10);
-                config.ghostOpacity = pct / 100;
-                ghostVal.textContent = pct + '%';
-            });
-
-            // Boost Warna Natural
-            vibrancyToggle.addEventListener('change', (e) => {
-                config.vibrancyBoost = e.target.checked;
-            });
-
-            // Efek Zoom Halus
-            zoomToggle.addEventListener('change', (e) => {
-                config.autoZoom = e.target.checked;
-            });
-
-            // Tombol Putar Ulang
-            btnReplay.addEventListener('click', () => {
-                replayAnimation();
-            });
-
-            // Tombol Ganti Foto
-            btnChangePhoto.addEventListener('click', () => {
-                fileInput.value = '';
-                fileInput.click();
-            });
-
-            btnPickOverlay.addEventListener('click', () => {
-                fileInput.value = '';
-                fileInput.click();
-            });
-
-            fileInput.addEventListener('change', (e) => {
-                if (e.target.files && e.target.files[0]) {
-                    handleFile(e.target.files[0]);
-                }
-            });
-
-            // Drag & Drop Overlay
-            ['dragenter', 'dragover'].forEach((evt) => {
-                dropZone.addEventListener(evt, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dropZone.classList.add('dragover');
-                });
-            });
-            ['dragleave', 'drop'].forEach((evt) => {
-                dropZone.addEventListener(evt, (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    dropZone.classList.remove('dragover');
-                });
-            });
-            dropZone.addEventListener('drop', (e) => {
-                const dt = e.dataTransfer;
-                if (dt && dt.files && dt.files[0]) {
-                    handleFile(dt.files[0]);
-                }
-            });
-
-            // Interaksi Pointer (Mouse)
-            canvas.addEventListener('mousemove', (e) => {
-                pointer.x = e.clientX;
-                pointer.y = e.clientY;
-                pointer.active = true;
-            });
-            canvas.addEventListener('mouseleave', () => {
-                pointer.active = false;
-            });
-            // Klik ganda pada canvas untuk memutar ulang animasi
-            canvas.addEventListener('dblclick', () => {
-                replayAnimation();
-            });
-
-            // Interaksi Pointer (Touch)
-            canvas.addEventListener('touchstart', (e) => {
-                if (e.touches.length > 0) {
-                    pointer.x = e.touches[0].clientX;
-                    pointer.y = e.touches[0].clientY;
-                    pointer.active = true;
-                }
-            }, { passive: true });
-
-            canvas.addEventListener('touchmove', (e) => {
-                if (e.touches.length > 0) {
-                    pointer.x = e.touches[0].clientX;
-                    pointer.y = e.touches[0].clientY;
-                    pointer.active = true;
-                }
-            }, { passive: true });
-
-            canvas.addEventListener('touchend', () => {
-                pointer.active = false;
-            }, { passive: true });
-
-            // =========================================================================
-            // 8. INISIALISASI
-            // =========================================================================
-            window.onload = function () {
-                resizeCanvas();
-                loadImageFromSrc('foto.jpg', false);
-            };
-        })();
-    </script>
+    <div class="control-group">
+      <div class="control-label">
+        <span>Fokus Zoom</span>
+      </div>
+      <select id="zoom-mode">
+        <option value="on" selected>Zoom Halus ke Wajah</option>
+        <option value="off">Tampil Penuh (Diam)</option>
+      </select>
+    </div>
+
+    <div class="panel-actions">
+      <button class="panel-btn" id="replay-btn">Putar Ulang</button>
+      <button class="panel-btn" id="change-photo-btn">Ganti Foto</button>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_IMAGE = "foto.jpg";
+
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const uploadOverlay = document.getElementById("upload-overlay");
+    const dropZone = document.getElementById("drop-zone");
+    const fileInput = document.getElementById("file-input");
+    const hint = document.getElementById("hint");
+
+    const settingsToggle = document.getElementById("settings-toggle");
+    const settingsPanel = document.getElementById("settings-panel");
+    const colorModeSelect = document.getElementById("color-mode");
+    const bgOpacitySlider = document.getElementById("bg-opacity");
+    const bgOpacityVal = document.getElementById("bg-opacity-val");
+    const zoomModeSelect = document.getElementById("zoom-mode");
+    const replayBtn = document.getElementById("replay-btn");
+    const changePhotoBtn = document.getElementById("change-photo-btn");
+
+    const config = {
+      colorMode: "color",
+      bgOpacity: 0.15,
+      zoomEnabled: true,
+      saturationBoost: 1.10,
+      // Titik fokus zoom (0..1 relatif terhadap gambar, pas di area wajah pasangan)
+      focusX: 0.49,
+      focusY: 0.56
+    };
+
+    let width = 0;
+    let height = 0;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    let sourceImage = null;
+    let particles = [];
+    let drawRect = { x: 0, y: 0, w: 0, h: 0 };
+
+    let startTime = null;
+    let animId = null;
+
+    // Durasi setiap fase animasi (dalam milidetik)
+    const T_DRIFT = 1800;     // 0 - 1.8s: partikel melayang acak
+    const T_ASSEMBLE = 6800;  // 1.8 - 8.6s: menyatu membentuk foto
+    const T_ZOOM = 7000;      // 8.6 - 15.6s: zoom halus ke wajah
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      if (sourceImage) {
+        buildParticles(sourceImage);
+      }
+    }
+
+    function boostSaturation(r, g, b, factor) {
+      const avg = 0.299 * r + 0.587 * g + 0.114 * b;
+      return [
+        Math.max(0, Math.min(255, Math.round(avg + (r - avg) * factor))),
+        Math.max(0, Math.min(255, Math.round(avg + (g - avg) * factor))),
+        Math.max(0, Math.min(255, Math.round(avg + (b - avg) * factor)))
+      ];
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function easeOutQuart(t) {
+      return 1 - Math.pow(1 - t, 4);
+    }
+
+    function buildParticles(img) {
+      const imgAspect = img.naturalWidth / img.naturalHeight;
+      const viewAspect = width / height;
+
+      let dw, dh;
+      if (viewAspect > imgAspect) {
+        dh = height * 0.94;
+        dw = dh * imgAspect;
+      } else {
+        dw = width * 0.94;
+        dh = dw / imgAspect;
+      }
+
+      const dx = (width - dw) / 2;
+      const dy = (height - dh) / 2;
+      drawRect = { x: dx, y: dy, w: dw, h: dh };
+
+      // Sampling resolusi tinggi (disesuaikan agar mulus di HP maupun desktop)
+      const isMobile = width < 768;
+      const targetParticles = isMobile ? 16000 : 28000;
+      const step = Math.max(2, Math.sqrt((dw * dh) / targetParticles));
+
+      const offW = Math.floor(dw);
+      const offH = Math.floor(dh);
+      const off = document.createElement("canvas");
+      off.width = offW;
+      off.height = offH;
+      const octx = off.getContext("2d", { willReadFrequently: true });
+      octx.drawImage(img, 0, 0, offW, offH);
+
+      const imgData = octx.getImageData(0, 0, offW, offH).data;
+
+      // Grayscale untuk deteksi tepi (Sobel) agar mata, kacamata & detail tajam
+      const gray = new Float32Array(offW * offH);
+      for (let i = 0, p = 0; i < imgData.length; i += 4, p++) {
+        gray[p] = 0.299 * imgData[i] + 0.587 * imgData[i + 1] + 0.114 * imgData[i + 2];
+      }
+
+      particles = [];
+
+      const createParticle = (x, y, r, g, b, lum, isEdge) => {
+        const [br, bg, bb] = boostSaturation(r, g, b, config.saturationBoost);
+        const targetX = dx + x;
+        const targetY = dy + y;
+
+        // Posisi awal acak memenuhi layar
+        const startX = Math.random() * width;
+        const startY = Math.random() * height;
+
+        // Jitter kecil agar terasa organik
+        const sizeBase = isEdge
+          ? (isMobile ? 0.9 : 1.05)
+          : step * (0.48 + (lum / 255) * 0.22);
+
+        const monoVal = Math.round(190 + (lum / 255) * 65);
+
+        particles.push({
+          sx: startX,
+          sy: startY,
+          tx: targetX,
+          ty: targetY,
+          x: startX,
+          y: startY,
+          size: Math.max(0.85, Math.min(2.6, sizeBase)),
+          r: br,
+          g: bg,
+          b: bb,
+          mr: monoVal,
+          mg: Math.round(monoVal * 0.96),
+          mb: Math.round(monoVal * 0.9),
+          delay: Math.random() * 0.28,
+          phase: Math.random() * Math.PI * 2,
+          driftAmp: 10 + Math.random() * 24,
+          driftSpeed: 0.4 + Math.random() * 0.8
+        });
+      };
+
+      // 1. Grid terstruktur halus untuk warna solid & merata
+      for (let y = 0; y < offH; y += step) {
+        const iy = Math.floor(y);
+        for (let x = 0; x < offW; x += step) {
+          const ix = Math.floor(x);
+          const idx = (iy * offW + ix) * 4;
+          const a = imgData[idx + 3];
+          if (a < 20) continue;
+
+          const r = imgData[idx];
+          const g = imgData[idx + 1];
+          const b = imgData[idx + 2];
+          const lum = gray[iy * offW + ix];
+
+          const jx = (Math.random() - 0.5) * step * 0.35;
+          const jy = (Math.random() - 0.5) * step * 0.35;
+          createParticle(x + jx, y + jy, r, g, b, lum, false);
+        }
+      }
+
+      // 2. Bonus partikel tepi (Sobel) untuk mempertegas mata, kacamata, senyum & logo
+      const edgeStep = Math.max(2, Math.floor(step * 0.85));
+      for (let y = 2; y < offH - 2; y += edgeStep) {
+        for (let x = 2; x < offW - 2; x += edgeStep) {
+          const p = y * offW + x;
+          const gx =
+            -gray[p - offW - 1] + gray[p - offW + 1] -
+            2 * gray[p - 1] + 2 * gray[p + 1] -
+            gray[p + offW - 1] + gray[p + offW + 1];
+          const gy =
+            -gray[p - offW - 1] - 2 * gray[p - offW] - gray[p - offW + 1] +
+            gray[p + offW - 1] + 2 * gray[p + offW] + gray[p + offW + 1];
+          const mag = Math.sqrt(gx * gx + gy * gy);
+
+          if (mag > 65 && Math.random() < 0.55) {
+            const idx = p * 4;
+            createParticle(
+              x, y,
+              imgData[idx], imgData[idx + 1], imgData[idx + 2],
+              gray[p], true
+            );
+          }
+        }
+      }
+    }
+
+    function replay() {
+      startTime = performance.now();
+      hint.style.opacity = "0";
+      setTimeout(() => {
+        if (hint) hint.style.opacity = "0.5";
+      }, 4000);
+      if (!animId) {
+        animId = requestAnimationFrame(render);
+      }
+    }
+
+    function render(now) {
+      if (!startTime) startTime = now;
+      const elapsed = now - startTime;
+
+      ctx.fillStyle = "#050507";
+      ctx.fillRect(0, 0, width, height);
+
+      // Hitung kamera zoom halus pada fase ke-3
+      let zoom = 1;
+      let camX = width / 2;
+      let camY = height / 2;
+
+      if (config.zoomEnabled && elapsed > T_DRIFT + T_ASSEMBLE) {
+        const zProgress = Math.min(1, (elapsed - T_DRIFT - T_ASSEMBLE) / T_ZOOM);
+        const ez = easeInOutCubic(zProgress);
+        zoom = 1 + ez * 0.58; // Zoom 1.0x -> 1.58x
+
+        const targetFocusX = drawRect.x + drawRect.w * config.focusX;
+        const targetFocusY = drawRect.y + drawRect.h * config.focusY;
+        camX = (width / 2) + (targetFocusX - width / 2) * ez;
+        camY = (height / 2) + (targetFocusY - height / 2) * ez;
+      }
+
+      ctx.save();
+      ctx.translate(width / 2, height / 2);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-camX, -camY);
+
+      // Gambar latar foto halus yang muncul bertahap saat partikel menyatu
+      if (sourceImage && config.bgOpacity > 0 && elapsed > T_DRIFT) {
+        const fadeT = Math.min(1, (elapsed - T_DRIFT) / T_ASSEMBLE);
+        const alpha = config.bgOpacity * easeInOutCubic(fadeT);
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sourceImage, drawRect.x, drawRect.y, drawRect.w, drawRect.h);
+        ctx.restore();
+      }
+
+      const isColor = config.colorMode === "color";
+      const timeSec = elapsed * 0.001;
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        let x, y;
+
+        if (elapsed < T_DRIFT) {
+          // Fase 1: Melayang acak
+          x = p.sx + Math.sin(timeSec * p.driftSpeed + p.phase) * p.driftAmp;
+          y = p.sy + Math.cos(timeSec * p.driftSpeed * 0.9 + p.phase) * p.driftAmp;
+        } else {
+          // Fase 2: Menyatu halus ke posisi target
+          const rawT = (elapsed - T_DRIFT) / T_ASSEMBLE - p.delay;
+          const t = Math.max(0, Math.min(1, rawT / (1 - p.delay)));
+          const et = easeOutQuart(t);
+
+          const driftFade = 1 - et;
+          const dxDrift = Math.sin(timeSec * p.driftSpeed + p.phase) * p.driftAmp * driftFade;
+          const dyDrift = Math.cos(timeSec * p.driftSpeed * 0.9 + p.phase) * p.driftAmp * driftFade;
+
+          x = p.sx + (p.tx - p.sx) * et + dxDrift;
+          y = p.sy + (p.ty - p.sy) * et + dyDrift;
+
+          // Gerakan napas sangat halus setelah menyatu
+          if (t >= 1) {
+            x += Math.sin(timeSec * 0.8 + p.phase) * 0.35;
+            y += Math.cos(timeSec * 0.7 + p.phase) * 0.35;
+          }
+        }
+
+        if (isColor) {
+          ctx.fillStyle = `rgb(${p.r},${p.g},${p.b})`;
+        } else {
+          ctx.fillStyle = `rgb(${p.mr},${p.mg},${p.mb})`;
+        }
+
+        ctx.fillRect(x, y, p.size, p.size);
+      }
+
+      ctx.restore();
+      animId = requestAnimationFrame(render);
+    }
+
+    function loadImageFromSrc(src, isFallback = false) {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => {
+        sourceImage = img;
+        uploadOverlay.classList.remove("active");
+        buildParticles(img);
+        replay();
+      };
+      img.onerror = () => {
+        if (!isFallback) {
+          uploadOverlay.classList.add("active");
+        }
+      };
+      img.src = src;
+    }
+
+    function handleFile(file) {
+      if (!file || !file.type.startsWith("image/")) return;
+      const reader = new FileReader();
+      reader.onload = (e) => loadImageFromSrc(e.target.result, true);
+      reader.readAsDataURL(file);
+    }
+
+    // Event listeners
+    window.addEventListener("resize", resize);
+    canvas.addEventListener("dblclick", replay);
+    window.addEventListener("keydown", (e) => {
+      if (e.key.toLowerCase() === "r") replay();
+    });
+
+    fileInput.addEventListener("change", (e) => handleFile(e.target.files[0]));
+    changePhotoBtn.addEventListener("click", () => fileInput.click());
+
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      handleFile(e.dataTransfer.files[0]);
+    });
+
+    settingsToggle.addEventListener("click", () => {
+      settingsToggle.classList.toggle("open");
+      settingsPanel.classList.toggle("open");
+    });
+
+    colorModeSelect.addEventListener("change", (e) => {
+      config.colorMode = e.target.value;
+    });
+
+    bgOpacitySlider.addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      config.bgOpacity = val / 100;
+      bgOpacityVal.textContent = val + "%";
+    });
+
+    zoomModeSelect.addEventListener("change", (e) => {
+      config.zoomEnabled = e.target.value === "on";
+      replay();
+    });
+
+    replayBtn.addEventListener("click", replay);
+
+    // Init
+    resize();
+    loadImageFromSrc(DEFAULT_IMAGE);
+  </script>
 </body>
 </html>
